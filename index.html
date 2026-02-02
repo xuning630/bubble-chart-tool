@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>气泡图小工具</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #f5f7fa;
+      color: #2c3e50;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    h1 {
+      margin: 0;
+      padding: 16px 24px;
+      font-size: 18px;
+      color: #1a5f4a;
+      border-bottom: 1px solid #e8e8e8;
+      background: linear-gradient(135deg, #f0f9f4 0%, #fff 100%);
+    }
+    .main {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0;
+      min-height: 560px;
+    }
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+    }
+    .panel-left {
+      padding: 16px;
+      border-right: 1px solid #e8e8e8;
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+    @media (max-width: 900px) {
+      .panel-left { border-right: none; border-bottom: 1px solid #e8e8e8; }
+    }
+    .panel-right {
+      padding: 16px;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+    }
+    #chart {
+      flex: 1;
+      min-height: 420px;
+      width: 100%;
+    }
+    .table-wrap {
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+    .matrix-table {
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid #dcdfe6;
+      padding: 4px 6px;
+      min-width: 52px;
+      text-align: center;
+    }
+    .matrix-table th {
+      background: #f0f9f4;
+      color: #1a5f4a;
+      font-weight: 600;
+    }
+    .matrix-table .corner {
+      background: #e8f5e9;
+      min-width: 48px;
+    }
+    .matrix-table input {
+      width: 100%;
+      min-width: 44px;
+      border: none;
+      padding: 4px 4px;
+      text-align: center;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .matrix-table input:focus {
+      outline: none;
+      background: #f0f9f4;
+    }
+    .matrix-table .row-name input,
+    .matrix-table .col-name input {
+      font-weight: 600;
+      color: #333;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      background: #e8f5e9;
+      color: #1a5f4a;
+      border: 1px solid #a5d6a7;
+    }
+    .btn:hover { background: #c8e6c9; }
+    .btn.danger { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+    .btn.danger:hover { background: #ffcdd2; }
+    .btn-export {
+      background: #1a5f4a;
+      color: #fff;
+      border-color: #1a5f4a;
+    }
+    .btn-export:hover { background: #237a5f; }
+    .hint {
+      font-size: 12px;
+      color: #909399;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>气泡图小工具</h1>
+    <div class="main">
+      <div class="panel-left">
+        <div class="table-wrap">
+          <table class="matrix-table" id="matrixTable">
+            <thead>
+              <tr id="headerRow"><th class="corner"></th><th class="col-name"><input type="text" value="列1" placeholder="列名"></th><th class="col-name"><input type="text" value="列2" placeholder="列名"></th><th class="col-name"><input type="text" value="列3" placeholder="列名"></th><th class="col-name"><input type="text" value="列4" placeholder="列名"></th><th class="col-name"><input type="text" value="列5" placeholder="列名"></th></tr>
+            </thead>
+            <tbody id="matrixBody"><tr><td class="row-name"><input type="text" value="行1" placeholder="行名"></td><td class="cell"><input type="text" value="10" placeholder="0"></td><td class="cell"><input type="text" value="20" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td></tr><tr><td class="row-name"><input type="text" value="行2" placeholder="行名"></td><td class="cell"><input type="text" value="15" placeholder="0"></td><td class="cell"><input type="text" value="25" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td></tr><tr><td class="row-name"><input type="text" value="行3" placeholder="行名"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td></tr><tr><td class="row-name"><input type="text" value="行4" placeholder="行名"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td></tr><tr><td class="row-name"><input type="text" value="行5" placeholder="行名"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td><td class="cell"><input type="text" value="0" placeholder="0"></td></tr></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnAddRow">+ 添加行</button>
+          <button type="button" class="btn danger" id="btnDelRow">− 删除行</button>
+          <button type="button" class="btn" id="btnAddCol">+ 添加列</button>
+          <button type="button" class="btn danger" id="btnDelCol">− 删除列</button>
+        </div>
+        <div class="btn-row">
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:12px;color:#666;">图表标题</label>
+            <input type="text" id="chartTitle" value="气泡分布矩阵" style="width:100%;padding:4px;font-size:12px;border:1px solid #ddd;border-radius:4px;">
+          </div>
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:12px;color:#666;">数值单位 (可选)</label>
+            <input type="text" id="valueUnit" placeholder="如: kg, %" style="width:100%;padding:4px;font-size:12px;border:1px solid #ddd;border-radius:4px;">
+          </div>
+        </div>
+        <div class="btn-row">
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:12px;color:#666;">X 轴标题</label>
+            <input type="text" id="xAxisTitle" value="X（列）" style="width:100%;padding:4px;font-size:12px;border:1px solid #ddd;border-radius:4px;">
+          </div>
+          <div style="flex:1;min-width:120px;">
+            <label style="font-size:12px;color:#666;">Y 轴标题</label>
+            <input type="text" id="yAxisTitle" value="Y（行）" style="width:100%;padding:4px;font-size:12px;border:1px solid #ddd;border-radius:4px;">
+          </div>
+        </div>
+        <p class="hint">编辑行名/列名和单元格数字，右侧气泡图自动更新。圆心显示数值保留 1 位小数。</p>
+      </div>
+      <div class="panel-right">
+        <div id="chart"></div>
+        <div class="btn-row" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-export" id="btnExportPNG">PNG (透明底)</button>
+          <button type="button" class="btn btn-export" id="btnExportJPG">JPG (白底)</button>
+          <button type="button" class="btn btn-export" id="btnExportSVG">SVG (飞书/矢量编辑)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var MIN_ROWS = 1;
+      var MIN_COLS = 1;
+      var MAX_ROWS = 50;
+      var MAX_COLS = 30;
+      var chart = null;
+
+      function getRowNames() {
+        var names = [];
+        document.querySelectorAll('.row-name input').forEach(function (inp) {
+          names.push((inp.value || '').trim() || ('行' + (names.length + 1)));
+        });
+        return names;
+      }
+
+      function getColNames() {
+        var names = [];
+        document.querySelectorAll('#headerRow .col-name').forEach(function (th) {
+          var inp = th.querySelector('input');
+          names.push(inp ? ((inp.value || '').trim() || ('列' + (names.length + 1))) : '');
+        });
+        return names;
+      }
+
+      function getCellValues() {
+        var rows = [];
+        document.querySelectorAll('#matrixBody tr').forEach(function (tr) {
+          var row = [];
+          tr.querySelectorAll('.cell input').forEach(function (inp) {
+            var v = (inp.value || '').trim();
+            var n = parseFloat(v);
+            row.push(isNaN(n) ? 0 : n);
+          });
+          rows.push(row);
+        });
+        return rows;
+      }
+
+      function parseCellDisplay(val) {
+        if (val == null || val === '') return '—';
+        var n = parseFloat(val);
+        return isNaN(n) ? '—' : Number(n).toFixed(1);
+      }
+
+      function updateChart() {
+        var rowNames = getRowNames();
+        var colNames = getColNames();
+        var cells = getCellValues();
+        var chartTitle = (document.getElementById('chartTitle').value || '').trim();
+        var valueUnit = (document.getElementById('valueUnit').value || '').trim();
+        var xAxisTitle = (document.getElementById('xAxisTitle').value || '').trim();
+        var yAxisTitle = (document.getElementById('yAxisTitle').value || '').trim();
+        var rows = cells.length;
+        var cols = rows ? cells[0].length : 0;
+
+        if (rows < MIN_ROWS || cols < MIN_COLS) return;
+
+        var ROW_COLORS = [
+          '#FFB7B2', '#BDE0FE', '#FFDAC1', '#C7CEEA', '#B5EAD7',
+          '#FFC8DD', '#A2D2FF', '#E2F0CB', '#FAD2E1', '#DFE7FD',
+          '#FFE5D9', '#D8E2DC', '#FFCAD4', '#AFCBFF', '#FFF1E6',
+          '#E1E5F2', '#FDE2E4', '#DBE7E4', '#F0EFEB', '#E0B1CB'
+        ];
+
+        var baseFactor = 20;
+        function scaleSize(v) {
+          var x = v >= 0 ? v : -v;
+          if (x === 0) return 0;
+          return Math.max(8, Math.sqrt(x) * baseFactor);
+        }
+
+        var seriesData = [];
+        for (var r = 0; r < rows; r++) {
+          var rowColor = ROW_COLORS[r % ROW_COLORS.length];
+          for (var c = 0; c < cols; c++) {
+            var val = cells[r][c];
+            var size = scaleSize(val);
+            var displayVal = parseCellDisplay(val);
+            seriesData.push({
+              value: [c, r, size],
+              raw: val,
+              display: displayVal,
+              rowName: rowNames[r] || ('行' + (r + 1)),
+              colName: colNames[c] || ('列' + (c + 1)),
+              itemStyle: {
+                color: rowColor,
+                borderColor: 'rgba(0,0,0,0.05)',
+                borderWidth: 1,
+                opacity: 0.8
+              }
+            });
+          }
+        }
+
+        var option = {
+          backgroundColor: 'transparent',
+          title: {
+            text: chartTitle,
+            subtext: valueUnit ? ('单位：' + valueUnit) : '',
+            left: 'center',
+            top: 5,
+            textStyle: { color: '#1a5f4a', fontSize: 16 },
+            subtextStyle: { color: '#666', fontSize: 12 }
+          },
+          tooltip: {
+            trigger: 'item',
+            formatter: function (params) {
+              var d = params.data;
+              return d.rowName + ' · ' + d.colName + '<br/>数值: ' + d.display;
+            }
+          },
+          grid: { left: 60, right: 60, top: 65, bottom: 60, containLabel: true },
+          xAxis: {
+            type: 'value',
+            min: -1,
+            max: cols,
+            interval: 1,
+            name: xAxisTitle,
+            nameLocation: 'middle',
+            nameGap: 32,
+            axisLine: { show: false },
+            axisTick: { show: false },
+            axisLabel: {
+              formatter: function (v) {
+                var i = Math.round(v);
+                return (i >= 0 && i < cols && Math.abs(v - i) < 0.1) ? (colNames[i] || '') : '';
+              }
+            },
+            splitLine: { show: false }
+          },
+          yAxis: {
+            type: 'value',
+            min: -1,
+            max: rows,
+            interval: 1,
+            inverse: true,
+            name: yAxisTitle,
+            nameLocation: 'middle',
+            nameGap: 42,
+            axisLine: { show: false },
+            axisTick: { show: false },
+            axisLabel: {
+              formatter: function (v) {
+                var i = Math.round(v);
+                return (i >= 0 && i < rows && Math.abs(v - i) < 0.1) ? (rowNames[i] || '') : '';
+              }
+            },
+            splitLine: { show: false }
+          },
+          series: [{
+            type: 'scatter',
+            symbolSize: function (val) { return val[2]; },
+            markLine: {
+              silent: true,
+              symbol: ['none', 'none'],
+              lineStyle: { type: 'dashed', color: '#ddd', width: 0.7 },
+              data: (function () {
+                var lines = [];
+                for (var c = 0; c < cols; c++) {
+                  lines.push([{ xAxis: c, y: '0%' }, { xAxis: c, y: '100%' }]);
+                }
+                for (var r = 0; r < rows; r++) {
+                  lines.push([{ x: '0%', yAxis: r }, { x: '100%', yAxis: r }]);
+                }
+                return lines;
+              })()
+            },
+            data: seriesData.map(function (d) {
+              return {
+                value: [d.value[0], d.value[1], d.value[2]],
+                raw: d.raw,
+                display: d.display,
+                rowName: d.rowName,
+                colName: d.colName,
+                itemStyle: d.itemStyle
+              };
+            }),
+            label: {
+              show: true,
+              position: 'inside',
+              formatter: function (params) { return params.data.display; },
+              fontSize: 10,
+              color: '#1a1a1a',
+              fontWeight: 'bold'
+            },
+            emphasis: {
+              scale: 1.05,
+              itemStyle: { borderWidth: 2 },
+              label: { fontSize: 11 }
+            }
+          }]
+        };
+
+        var chartEl = document.getElementById('chart');
+        if (!chart) chart = echarts.init(chartEl, null, { renderer: 'canvas' });
+        chart.setOption(option, true);
+        return option;
+      }
+
+      function download(url, filename) {
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+      }
+
+      function exportImage(type, transparent) {
+        if (!chart) return;
+        updateChart();
+        var url = chart.getDataURL({
+          type: type === 'jpg' ? 'jpeg' : 'png',
+          pixelRatio: 2,
+          backgroundColor: transparent ? 'transparent' : '#fff'
+        });
+        download(url, '气泡图.' + (type === 'jpg' ? 'jpg' : 'png'));
+      }
+
+      function exportSVG() {
+        var opt = updateChart();
+        var tempDiv = document.createElement('div');
+        tempDiv.style.width = chart.getWidth() + 'px';
+        tempDiv.style.height = chart.getHeight() + 'px';
+        tempDiv.style.position = 'absolute';
+        tempDiv.style.left = '-9999px';
+        document.body.appendChild(tempDiv);
+        var tempChart = echarts.init(tempDiv, null, { renderer: 'svg' });
+        tempChart.setOption(opt);
+        var svgStr = tempDiv.querySelector('svg').outerHTML;
+        var blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        download(url, '气泡图.svg');
+        tempChart.dispose();
+        document.body.removeChild(tempDiv);
+      }
+
+      function addRow() {
+        var tbody = document.getElementById('matrixBody');
+        var colCount = document.querySelectorAll('#headerRow .col-name').length;
+        if (tbody.rows.length >= MAX_ROWS) return;
+        var tr = document.createElement('tr');
+        var rIdx = tbody.rows.length;
+        tr.innerHTML = '<td class="row-name"><input type="text" value="行' + (rIdx + 1) + '" placeholder="行名"></td>';
+        for (var c = 0; c < colCount; c++) {
+          tr.innerHTML += '<td class="cell"><input type="text" value="0" placeholder="0"></td>';
+        }
+        tbody.appendChild(tr);
+        bindInputs(tr);
+      }
+
+      function delRow() {
+        var tbody = document.getElementById('matrixBody');
+        if (tbody.rows.length <= MIN_ROWS) return;
+        tbody.removeChild(tbody.lastChild);
+      }
+
+      function addCol() {
+        var headerRow = document.getElementById('headerRow');
+        var colCount = headerRow.querySelectorAll('.col-name').length;
+        if (colCount >= MAX_COLS) return;
+        var th = document.createElement('th');
+        th.className = 'col-name';
+        th.innerHTML = '<input type="text" value="列' + (colCount + 1) + '" placeholder="列名">';
+        headerRow.appendChild(th);
+        var tbody = document.getElementById('matrixBody');
+        for (var i = 0; i < tbody.rows.length; i++) {
+          var td = document.createElement('td');
+          td.className = 'cell';
+          td.innerHTML = '<input type="text" value="0" placeholder="0">';
+          tbody.rows[i].appendChild(td);
+        }
+        bindInputs(headerRow);
+        bindInputs(tbody);
+      }
+
+      function delCol() {
+        var headerRow = document.getElementById('headerRow');
+        var cols = headerRow.querySelectorAll('.col-name');
+        if (cols.length <= MIN_COLS) return;
+        headerRow.removeChild(cols[cols.length - 1]);
+        var tbody = document.getElementById('matrixBody');
+        for (var i = 0; i < tbody.rows.length; i++) {
+          var cells = tbody.rows[i].querySelectorAll('.cell');
+          if (cells.length) tbody.rows[i].removeChild(cells[cells.length - 1]);
+        }
+      }
+
+      function bindInputs(container) {
+        if (!container) return;
+        var inputs = container.querySelectorAll ? container.querySelectorAll('input') : [];
+        inputs.forEach(function (inp) {
+          inp.removeEventListener('input', onDataChange);
+          inp.removeEventListener('change', onDataChange);
+          inp.addEventListener('input', onDataChange);
+          inp.addEventListener('change', onDataChange);
+        });
+      }
+
+      function onDataChange() { updateChart(); }
+
+      function initTable() {
+        var headerRow = document.getElementById('headerRow');
+        headerRow.innerHTML = '<th class="corner"></th><th class="col-name"><input type="text" value="列1" placeholder="列名"></th><th class="col-name"><input type="text" value="列2" placeholder="列名"></th>';
+        var tbody = document.getElementById('matrixBody');
+        tbody.innerHTML = '';
+        for (var r = 0; r < 2; r++) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td class="row-name"><input type="text" value="行' + (r + 1) + '" placeholder="行名"></td>';
+          for (var c = 0; c < 2; c++) {
+            tr.innerHTML += '<td class="cell"><input type="text" value="' + (r === 0 && c === 0 ? '10' : (r === 0 && c === 1 ? '20' : (r === 1 && c === 0 ? '15' : '25'))) + '" placeholder="0"></td>';
+          }
+          tbody.appendChild(tr);
+        }
+        bindInputs(document.querySelector('.panel-left'));
+        document.getElementById('chartTitle').addEventListener('input', onDataChange);
+        document.getElementById('valueUnit').addEventListener('input', onDataChange);
+        document.getElementById('xAxisTitle').addEventListener('input', onDataChange);
+        document.getElementById('yAxisTitle').addEventListener('input', onDataChange);
+        updateChart();
+      }
+
+      document.getElementById('btnAddRow').addEventListener('click', function () { addRow(); updateChart(); });
+      document.getElementById('btnDelRow').addEventListener('click', function () { delRow(); updateChart(); });
+      document.getElementById('btnAddCol').addEventListener('click', function () { addCol(); updateChart(); });
+      document.getElementById('btnDelCol').addEventListener('click', function () { delCol(); updateChart(); });
+      document.getElementById('btnExportPNG').addEventListener('click', function () { exportImage('png', true); });
+      document.getElementById('btnExportJPG').addEventListener('click', function () { exportImage('jpg', false); });
+      document.getElementById('btnExportSVG').addEventListener('click', function () { exportSVG(); });
+      window.addEventListener('resize', function () { if (chart) chart.resize(); });
+
+      initTable();
+    })();
+  </script>
+</body>
+</html>
